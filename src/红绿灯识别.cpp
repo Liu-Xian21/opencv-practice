@@ -17,7 +17,7 @@ Blob findBlobByBBox(const Mat& mask, int minArea)       //找像素然后拟框�
 {
     Blob result;
     vector<Point> pts;
-    findNonZero(mask, pts);     //pts就是接收白色像素的坐标的，所以得知这是二值化图像
+    findNonZero(mask, pts);     //pts就是接收白色像素的坐标的，所以得知得传入二值化图像
     if (pts.empty()) return result;
 
     Rect box = boundingRect(pts);
@@ -38,7 +38,7 @@ struct DotGrid {
     Rect box;
 };
 
-// 在 ROI 里找"圆形亮斑"，用形状而不是颜色确认 LED 点阵
+// 在 ROI 里找"圆形亮斑"，用形状确认 LED 点阵
 DotGrid detectDotGrid(const Mat& roiBgr)
 {
     DotGrid grid;
@@ -172,7 +172,7 @@ Detection decide(const Blob& red, const Blob& green, const Blob& yellow, int min
 class SequenceValidator 
 {
     public:
-        explicit SequenceValidator(double holdSec = 0.15,       //正常的切换的防抖时间，看看可不可以修改
+        explicit SequenceValidator(double holdSec = 0.10,       //正常的切换的防抖时间，看看可不可以修改
                                    double graceSec = 0.50,      //短暂遮挡宽限时间，修改？
                                    double unknownTimeoutSec = 1.0,      //长时间没有结果，过了这个时间就显示unknown
                                    double longHoldSec = 0.60)           //非法跳变的容忍时间
@@ -314,27 +314,11 @@ const char* toString(LightState s)
 }
 
 // ===================== Morphology =====================
-void Morphology(Mat& mask)
+void Morphology(Mat& mask)              //需不需要腐蚀去掉噪点？
 {
     Mat k9 = getStructuringElement(MORPH_RECT, Size(9, 9));
     morphologyEx(mask, mask, MORPH_CLOSE, k9);
 }
-// void Morphology(Mat& mask)
-// {
-//     Mat kernel = getStructuringElement(MORPH_RECT, Size(5, 5));
-//     Mat temp;
-//     dilate(mask, temp, kernel);
-//     erode(temp, mask, kernel);
-//}
-// void Morphology(Mat& mask)
-// {
-//     Mat k3 = getStructuringElement(MORPH_RECT, Size(3, 3));
-//     Mat k9 = getStructuringElement(MORPH_RECT, Size(9, 9));
-
-//     morphologyEx(mask, mask, MORPH_OPEN,  k3);   // 先去小噪点
-//     morphologyEx(mask, mask, MORPH_CLOSE, k9);   // 再连 LED 点
-// }
-// ===================== main =====================
 int main()
 {
     // 1. 串口（必须放 main 里）
@@ -446,9 +430,9 @@ int main()
 
         bool healthy = (state != LightState::Unknown);
 
-        // 周期发送：默认 10Hz（0.1s）
-        // 电控读得慢（比如 0.5s 或 1s）就把 SEND_INTERVAL 改成对应值
-        const double SEND_INTERVAL = 0.1;
+       
+        
+        const double SEND_INTERVAL = 0.1;        // 周期发送：默认 10Hz（0.1s）电控读得慢（比如 0.5s 或 1s）就把 SEND_INTERVAL 改成对应值
         static double lastSend = 0.0;
         if (now - lastSend >= SEND_INTERVAL) {
             sendTrafficLight(serial, state, healthy);
